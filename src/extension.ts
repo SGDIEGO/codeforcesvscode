@@ -28,6 +28,7 @@ import {
   saveFilters,
 } from './problems/filters';
 import { ProblemProvider } from './problems/provider';
+import { ProfileViewProvider } from './profile/view';
 import {
   dailyBand,
   dailyDateKey,
@@ -66,6 +67,7 @@ let browser!: BrowserManager;
 let statements!: StatementService;
 let provider!: ProblemProvider;
 let panel!: StatementPanel;
+let profileView!: ProfileViewProvider;
 let storedFilters: FilterState = {};
 let handle: string | undefined;
 let userRating: number | undefined;
@@ -106,6 +108,12 @@ export function activate(context: vscode.ExtensionContext): void {
   provider = new ProblemProvider(api, storedFilters);
   const tests = new CodeforcesTests(context, output, provider, statements);
   panel = new StatementPanel(statements, log);
+  profileView = new ProfileViewProvider({
+    api,
+    getHandle: () => handle,
+    getSolvedCount: () => provider.solvedSet()?.size,
+    log,
+  });
 
   statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
   statusBar.command = 'codeforces.setHandle';
@@ -131,11 +139,17 @@ export function activate(context: vscode.ExtensionContext): void {
       }
     } },
     vscode.window.registerTreeDataProvider('codeforces.problems', provider),
+    vscode.window.registerWebviewViewProvider('codeforces.profile', profileView, {
+      webviewOptions: { retainContextWhenHidden: true },
+    }),
     vscode.commands.registerCommand('codeforces.openProblem', (arg?: unknown) => openProblem(arg)),
     vscode.commands.registerCommand('codeforces.openFile', (arg?: unknown) => openFile(arg)),
     vscode.commands.registerCommand('codeforces.searchProblems', () => searchProblems()),
     vscode.commands.registerCommand('codeforces.refreshProblems', () => refreshProblems()),
     vscode.commands.registerCommand('codeforces.dailyChallenge', () => dailyChallenge()),
+    vscode.commands.registerCommand('codeforces.openProfile', () => openProfile()),
+    vscode.commands.registerCommand('codeforces.refreshProfile', () => profileView.refresh(true)),
+    vscode.commands.registerCommand('codeforces.openProfileSettings', () => openProfileSettings()),
     vscode.commands.registerCommand('codeforces.loadMore', () => provider.loadMore()),
     vscode.commands.registerCommand('codeforces.filterProblems', () => filterProblems()),
     vscode.commands.registerCommand('codeforces.clearProblemFilters', () => clearProblemFilters()),
@@ -236,6 +250,7 @@ async function refreshSolved(force: boolean): Promise<void> {
   try {
     const solved = await api.solved(handle, force);
     provider.setSolved(solved);
+    profileView.refresh(false);
     log(`[handle] ${solved.size} problemas resueltos`);
   } catch (error) {
     log(`[handle] no se pudieron cargar los resueltos: ${String(error)}`);
@@ -354,6 +369,7 @@ async function setHandle(): Promise<void> {
     handle = info.handle;
     await extensionContext.globalState.update(HANDLE_KEY, handle);
     await refreshStatus();
+    profileView.notifyHandleChanged(true);
     void refreshSolved(true).then(() => refreshDaily(true)).catch((error) => report(error));
     void vscode.window.showInformationMessage(`Codeforces: conectado como ${handle}.`);
   } catch (error) {
@@ -366,6 +382,7 @@ async function clearHandle(): Promise<void> {
   handle = undefined;
   userRating = undefined;
   provider.setSolved(undefined);
+  profileView.notifyHandleChanged(true);
   if (storedFilters.status) {
     delete storedFilters.status;
     await saveFilters(extensionContext, storedFilters);
@@ -378,9 +395,10 @@ async function clearHandle(): Promise<void> {
 
 async function accountMenu(): Promise<void> {
   interface Item extends vscode.QuickPickItem {
-    action: 'refresh' | 'change' | 'clear' | 'browser';
+    action: 'profile' | 'refresh' | 'change' | 'clear' | 'browser';
   }
   const items: Item[] = [
+    { label: '$(person) Ver perfil', action: 'profile' },
     { label: '$(refresh) Refrescar problemas resueltos', action: 'refresh' },
     { label: '$(account) Cambiar handle', action: 'change' },
     { label: '$(sign-out) Quitar handle', action: 'clear' },
@@ -391,11 +409,15 @@ async function accountMenu(): Promise<void> {
     return;
   }
   switch (picked.action) {
+    case 'profile':
+      await openProfile();
+      break;
     case 'refresh':
       await vscode.window.withProgress(
         { location: vscode.ProgressLocation.Notification, title: 'Cargando problemas resueltos...' },
         () => refreshSolved(true),
       );
+      profileView.refresh(false);
       break;
     case 'change':
       await setHandle();
@@ -412,6 +434,16 @@ async function accountMenu(): Promise<void> {
 async function closeBrowser(): Promise<void> {
   await browser.close();
   void vscode.window.showInformationMessage('Navegador interno de Codeforces cerrado.');
+}
+
+async function openProfile(): Promise<void> {
+  await vscode.commands.executeCommand('codeforces.profile.focus');
+}
+
+async function openProfileSettings(): Promise<void> {
+  await vscode.env.openExternal(
+    vscode.Uri.parse('https://codeforces.com/settings/profile'),
+  );
 }
 
 async function summaryFor(key: string): Promise<ProblemSummary> {

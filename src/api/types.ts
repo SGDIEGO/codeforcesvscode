@@ -30,6 +30,46 @@ export interface UserInfo {
   handle: string;
   rating?: number;
   rank?: string;
+  maxRating?: number;
+  maxRank?: string;
+  contribution?: number;
+  friendOfCount?: number;
+  country?: string;
+  city?: string;
+  organization?: string;
+  firstName?: string;
+  lastName?: string;
+  avatar?: string;
+  titlePhoto?: string;
+  registrationTimeSeconds?: number;
+  lastOnlineTimeSeconds?: number;
+}
+
+/** Un cambio de rating tras un concurso. */
+export interface RatingChange {
+  contestId: number;
+  contestName: string;
+  handle: string;
+  rank: number;
+  ratingUpdateTimeSeconds: number;
+  oldRating: number;
+  newRating: number;
+}
+
+/** Envio publico resumido para la vista de perfil. */
+export interface SubmissionSummary {
+  id: number;
+  creationTimeSeconds: number;
+  verdict?: string;
+  programmingLanguage: string;
+  timeConsumedMillis: number;
+  memoryConsumedBytes: number;
+  problem: {
+    contestId: number;
+    index: string;
+    name: string;
+    rating?: number;
+  };
 }
 
 export type SolvedFilter = 'all' | 'solved' | 'unsolved';

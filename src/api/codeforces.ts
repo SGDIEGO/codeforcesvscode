@@ -1,6 +1,21 @@
 import type { JsonStore } from '../cache/store';
 import { apiGet } from './client';
-import { problemKey, type ProblemSummary, type ProblemsetData, type UserInfo } from './types';
+import {
+  mapRatingChange,
+  mapSubmission,
+  mapUserInfo,
+  type RawProfileRating,
+  type RawProfileSubmission,
+  type RawUserInfo,
+} from './profile';
+import type {
+  ProblemSummary,
+  ProblemsetData,
+  RatingChange,
+  SubmissionSummary,
+  UserInfo,
+} from './types';
+import { problemKey } from './types';
 
 interface RawProblem {
   contestId: number;
@@ -27,12 +42,6 @@ interface RawSubmission {
   problem?: { contestId?: number; index?: string };
 }
 
-interface RawUser {
-  handle: string;
-  rating?: number;
-  rank?: string;
-}
-
 export interface ProblemsetLoad {
   data: ProblemsetData;
   stale: boolean;
@@ -42,14 +51,24 @@ export interface ProblemsetLoad {
 
 const PROBLEMSET_KEY = 'problemset-v1';
 const SOLVED_TTL_MS = 30 * 60 * 1000;
-const USER_TTL_MS = 24 * 60 * 60 * 1000;
+const USER_TTL_MS = 10 * 60 * 1000;
+const RATING_TTL_MS = 60 * 60 * 1000;
+const SUBMISSIONS_TTL_MS = 10 * 60 * 1000;
 
 function solvedKey(handle: string): string {
   return `solved-${handle.trim().toLowerCase()}`;
 }
 
 function userKey(handle: string): string {
-  return `user-${handle.trim().toLowerCase()}`;
+  return `user-v2-${handle.trim().toLowerCase()}`;
+}
+
+function ratingKey(handle: string): string {
+  return `rating-${handle.trim().toLowerCase()}`;
+}
+
+function submissionsKey(handle: string, count: number): string {
+  return `submissions-${handle.trim().toLowerCase()}-${count}`;
 }
 
 /**
@@ -118,14 +137,63 @@ export class CodeforcesApi {
       return cached;
     }
 
-    const users = await apiGet<RawUser[]>('user.info', { handles: handle });
+    const users = await apiGet<RawUserInfo[]>('user.info', { handles: handle });
     const first = users[0];
     if (!first) {
       throw new Error(`No encontre el handle "${handle}" en Codeforces.`);
     }
-    const info: UserInfo = { handle: first.handle, rating: first.rating, rank: first.rank };
+    const info = mapUserInfo(first);
     await this.store.write(userKey(handle), info);
     return info;
+  }
+
+  /** Historial de concursos puntuados, del mas antiguo al mas reciente. */
+  async ratingHistory(handle: string, force = false): Promise<RatingChange[]> {
+    const key = ratingKey(handle);
+    const cached = await this.store.read<RatingChange[]>(key, force ? 0 : RATING_TTL_MS);
+    if (cached) {
+      return cached;
+    }
+
+    const result = await apiGet<RawProfileRating[]>('user.rating', { handle });
+    const changes = result
+      .map(mapRatingChange)
+      .filter((change): change is RatingChange => change !== undefined)
+      .sort((a, b) => a.ratingUpdateTimeSeconds - b.ratingUpdateTimeSeconds);
+    await this.store.write(key, changes);
+    this.log(`[api] ${changes.length} concursos de ${handle}`);
+    return changes;
+  }
+
+  /** Ultimos envios publicos, del mas reciente al mas antiguo. */
+  async recentSubmissions(
+    handle: string,
+    count = 20,
+    force = false,
+  ): Promise<SubmissionSummary[]> {
+    const limit = Math.max(1, Math.min(100, Math.floor(count)));
+    const key = submissionsKey(handle, limit);
+    const cached = await this.store.read<SubmissionSummary[]>(
+      key,
+      force ? 0 : SUBMISSIONS_TTL_MS,
+    );
+    if (cached) {
+      return cached;
+    }
+
+    const result = await apiGet<RawProfileSubmission[]>(
+      'user.status',
+      { handle, from: 1, count: limit },
+      30000,
+    );
+    const submissions = result
+      .map(mapSubmission)
+      .filter((item): item is SubmissionSummary => item !== undefined)
+      .sort((a, b) => b.creationTimeSeconds - a.creationTimeSeconds)
+      .slice(0, limit);
+    await this.store.write(key, submissions);
+    this.log(`[api] ${submissions.length} envios recientes de ${handle}`);
+    return submissions;
   }
 
   /** Conjunto de claves "1920A" con veredicto OK. */

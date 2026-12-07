@@ -1,6 +1,6 @@
 import type { CodeforcesResponse } from './types';
 
-const USER_AGENT = 'codeforces-cpp-workbench/0.1.0';
+const USER_AGENT = 'codeforces-cpp-workbench/0.3.0';
 /** La API publica pide como maximo una peticion cada dos segundos. */
 const MIN_INTERVAL_MS = 2000;
 

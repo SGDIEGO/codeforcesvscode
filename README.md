@@ -15,6 +15,8 @@ submit para que pegues y confirmes tú.
   rating, temas y estado (resueltos / no resueltos).
 - **Reto diario**: un problema distinto cada día, elegido de forma determinista,
   con rating ajustado al tuyo y sin repetir los últimos días.
+- **Perfil con icono propio** en la barra de actividad: avatar, rating, historial
+  de concursos y envíos recientes, sin salir de VS Code.
 - **Handle opcional**: solo se usa la información pública de tus envíos para
   marcar los problemas resueltos. No hay login ni contraseñas.
 - **Enunciado en un panel** con límites de tiempo y memoria, ejemplos y
@@ -52,7 +54,7 @@ Desde el Marketplace, busca **Codeforces C++ Workbench** y pulsa *Install*.
 Para instalar un VSIX descargado:
 
 ```bash
-code --install-extension codeforces-cpp-workbench-0.2.0.vsix
+code --install-extension codeforces-cpp-workbench-0.3.0.vsix
 ```
 
 ## Primeros pasos
@@ -93,12 +95,32 @@ de la fecha: el mismo problema durante todo el día, aunque reinicies VS Code.
 - El reto cambia a medianoche local y el historial se guarda en el estado global
   de la extensión, no en la carpeta del proyecto.
 
+## Perfil
+
+El icono de persona de la barra de actividad abre la vista **Perfil** en la
+barra lateral. No se abre junto al problema ni invade el editor.
+
+- Avatar, handle, rango, país, organización y fecha de registro.
+- Rating actual y máximo, contribución, amigos, problemas resueltos y concursos.
+- Gráfico de evolución del rating.
+- Últimos envíos con veredicto, lenguaje, tiempo y memoria. Al pulsar uno se
+  abre ese problema en la extensión.
+- Botones para actualizar, abrir tu perfil, ver todos los envíos y **editar el
+  perfil en Codeforces**.
+
+La edición se hace en la web oficial: Codeforces no permite modificar el perfil
+desde su API. La extensión abre `codeforces.com/settings/profile` en tu
+navegador y no guarda contraseñas ni sesiones.
+
 ## Comandos
 
 | Comando | Qué hace |
 | --- | --- |
 | `Codeforces: Buscar problema` | Selector rápido con búsqueda y filtros. |
 | `Codeforces: Reto diario` | Abre el problema del día. |
+| `Codeforces: Ver perfil` | Muestra la vista de perfil en la barra lateral. |
+| `Codeforces: Actualizar perfil` | Recarga los datos del perfil. |
+| `Codeforces: Editar perfil en Codeforces` | Abre los ajustes del perfil en la web oficial. |
 | `Codeforces: Abrir problema` | Crea la carpeta si hace falta y abre la solución. |
 | `Codeforces: Ver enunciado` | Abre el panel del enunciado y el diagrama. |
 | `Codeforces: Probar localmente` | Compila y ejecuta ejemplos y casos propios. |
@@ -189,6 +211,8 @@ pulsa *Submit* por ti.
 
 - La lista de problemas y los envíos públicos se consultan en la API pública de
   `codeforces.com`.
+- El perfil muestra solo información pública: rating, historial y envíos. La
+  edición se realiza en la web oficial y no pasa por la extensión.
 - Los enunciados se leen con un Chrome dedicado que guarda su perfil dentro de
   `globalStorage` de la extensión.
 - No se recogen credenciales. El handle es público y solo sirve para marcar

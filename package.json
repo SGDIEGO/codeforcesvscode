@@ -2,7 +2,7 @@
   "name": "codeforces-cpp-workbench",
   "displayName": "Codeforces C++ Workbench",
   "description": "Resuelve, prueba y depura problemas de Codeforces desde VS Code, con runner local para C++.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "diegodev",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -79,6 +79,21 @@
         "icon": "$(calendar)"
       },
       {
+        "command": "codeforces.openProfile",
+        "title": "Codeforces: Ver perfil",
+        "icon": "$(person)"
+      },
+      {
+        "command": "codeforces.refreshProfile",
+        "title": "Codeforces: Actualizar perfil",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "codeforces.openProfileSettings",
+        "title": "Codeforces: Editar perfil en Codeforces",
+        "icon": "$(gear)"
+      },
+      {
         "command": "codeforces.openStatement",
         "title": "Codeforces: Ver enunciado",
         "icon": "$(book)"
@@ -142,6 +157,11 @@
           "id": "codeforcesWorkbench",
           "title": "Codeforces",
           "icon": "media/activity.svg"
+        },
+        {
+          "id": "codeforcesProfile",
+          "title": "Perfil",
+          "icon": "media/profile.svg"
         }
       ]
     },
@@ -150,6 +170,13 @@
         {
           "id": "codeforces.problems",
           "name": "Problemas"
+        }
+      ],
+      "codeforcesProfile": [
+        {
+          "id": "codeforces.profile",
+          "name": "Perfil",
+          "type": "webview"
         }
       ]
     },
@@ -168,6 +195,16 @@
         {
           "command": "codeforces.refreshProblems",
           "when": "view == codeforces.problems",
+          "group": "navigation@2"
+        },
+        {
+          "command": "codeforces.refreshProfile",
+          "when": "view == codeforces.profile",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codeforces.openProfileSettings",
+          "when": "view == codeforces.profile",
           "group": "navigation@2"
         }
       ],
@@ -272,7 +309,7 @@
     "build": "node esbuild.js",
     "watch": "node esbuild.js --watch",
     "typecheck": "tsc --noEmit",
-    "test": "npx tsc && node scripts/test-daily.cjs && node scripts/test-problems.cjs && node scripts/test-workspace.cjs && node scripts/test-compare.cjs && node scripts/test-tests-format.cjs && node scripts/test-statement-parse.cjs && node scripts/test-webview.cjs",
+    "test": "npx tsc && node scripts/test-daily.cjs && node scripts/test-profile.cjs && node scripts/test-problems.cjs && node scripts/test-workspace.cjs && node scripts/test-compare.cjs && node scripts/test-tests-format.cjs && node scripts/test-statement-parse.cjs && node scripts/test-webview.cjs",
     "package": "npx --yes @vscode/vsce package"
   },
   "devDependencies": {

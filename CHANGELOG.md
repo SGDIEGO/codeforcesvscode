@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- Nueva vista de perfil con icono propio en la barra de actividad.
+- Avatar, rating, rango, país, organización y fecha de registro.
+- Estadísticas, gráfico de evolución del rating y últimos envíos.
+- Botones para actualizar, abrir el perfil, ver envíos y editar el perfil en la
+  web oficial de Codeforces.
+- Estado vacío con conexión de handle y avisos si falla parte de la carga.
+
 ## 0.2.0
 
 - Reto diario determinista: un problema por día, con rating ajustado al usuario
