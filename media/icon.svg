@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Codeforces C++ Workbench">
+  <rect width="256" height="256" rx="48" fill="#1f2430"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M72 88 36 128l36 40" stroke="#58a6ff" stroke-width="17"/>
+    <path d="M160 88l36 40-36 40" stroke="#58a6ff" stroke-width="17"/>
+    <path d="M132 72l-24 112" stroke="#c9d1d9" stroke-width="11"/>
+    <circle cx="200" cy="200" r="30" fill="#0d1117" stroke="#1f2430" stroke-width="4"/>
+    <path d="M183 200l12 12 23-26" stroke="#3fb950" stroke-width="9"/>
+  </g>
+</svg>

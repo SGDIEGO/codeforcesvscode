@@ -1,0 +1,211 @@
+# Codeforces C++ Workbench
+
+Resuelve problemas de Codeforces desde VS Code con un flujo pensado para C++:
+busca el problema, lee el enunciado sin salir del editor, escribe la solución,
+pruébala con los ejemplos y tus propios casos, depúrala con gdb y dibuja ideas
+en un diagrama draw.io junto al código.
+
+La extensión es solo para **C++** y **codeforces.com**. No envía soluciones de
+forma automática: el botón de envío copia tu código y abre la página oficial de
+submit para que pegues y confirmes tú.
+
+## Características
+
+- **Lista de problemas** con búsqueda por nombre o ID, paginación y filtros por
+  rating, temas y estado (resueltos / no resueltos).
+- **Handle opcional**: solo se usa la información pública de tus envíos para
+  marcar los problemas resueltos. No hay login ni contraseñas.
+- **Enunciado en un panel** con límites de tiempo y memoria, ejemplos y
+  fórmulas renderizadas con MathJax. Se abre al instante: el contenido se
+  carga después y el panel funciona aunque el navegador interno falle.
+- **Plantilla de programa completo** (`#include <bits/stdc++.h>` y `int main()`),
+  la forma habitual en Codeforces.
+- **Runner local** con g++/clang++, comparación por tokens (como el checker de
+  Codeforces), timeout por caso y salida en el panel `Codeforces`.
+- **Casos propios** en `tests.json`, junto a `solution.cpp`, y ejemplos también
+  integrados en el panel **Testing** de VS Code.
+- **Depuración con gdb** a través de la extensión C/C++ de Microsoft.
+- **Diagrama draw.io** en `diagram.drawio`, con exportación a PNG o SVG y
+  pegado de capturas del portapapeles.
+- **Botón de envío** que copia la solución y abre la página oficial de submit.
+
+## Requisitos
+
+- VS Code 1.85 o superior.
+- Un compilador de C++ accesible:
+  - **Windows**: MSYS2 con `mingw-w64-ucrt-x86_64-gcc` (recomendado), MinGW-w64
+    o LLVM. Si está en una ruta no habitual, define `codeforces.cpp.compiler`.
+  - **macOS / Linux**: `g++` o `clang++` en el `PATH`.
+- **Chrome o Edge** para leer los enunciados. Codeforces protege sus páginas con
+  Cloudflare y solo un navegador real recibe el HTML, así que la extensión abre
+  un Chrome dedicado fuera de pantalla. No interfiere con tu navegador normal.
+- Para depurar: la extensión [C/C++](https://marketplace.visualstudio.com/items?itemName=ms-vscode.cpptools)
+  y `gdb`.
+- Para pegar capturas en el diagrama: **Windows** (ver más abajo).
+
+## Instalación
+
+Desde el Marketplace, busca **Codeforces C++ Workbench** y pulsa *Install*.
+
+Para instalar un VSIX descargado:
+
+```bash
+code --install-extension codeforces-cpp-workbench-0.1.0.vsix
+```
+
+## Primeros pasos
+
+1. Abre una carpeta de trabajo en VS Code.
+2. Pulsa el icono de **Codeforces** en la barra de actividad.
+3. Usa la lupa para buscar un problema (por ejemplo `1920A` o `Watermelon`).
+4. Al abrirlo se crea `codeforces/<id><letra>-<slug>/solution.cpp` con la
+   plantilla y se muestra el enunciado al lado.
+5. Escribe tu solución y pulsa **Probar localmente**.
+6. Si quieres seguir tus progresos, conecta tu handle desde la barra de estado
+   o con **Codeforces: Conectar handle**.
+
+La estructura queda así:
+
+```text
+codeforces/
+  1920A-satisfying-constraints/
+    solution.cpp
+    tests.json
+    diagram.drawio
+    diagram.png        # solo si exportas
+```
+
+## Comandos
+
+| Comando | Qué hace |
+| --- | --- |
+| `Codeforces: Buscar problema` | Selector rápido con búsqueda y filtros. |
+| `Codeforces: Abrir problema` | Crea la carpeta si hace falta y abre la solución. |
+| `Codeforces: Ver enunciado` | Abre el panel del enunciado y el diagrama. |
+| `Codeforces: Probar localmente` | Compila y ejecuta ejemplos y casos propios. |
+| `Codeforces: Depurar localmente` | Compila sin optimizar y lanza gdb en el caso elegido. |
+| `Codeforces: Añadir caso de prueba` | Crea un caso desde un ejemplo o desde el portapapeles. |
+| `Codeforces: Editar casos de prueba` | Abre `tests.json`. |
+| `Codeforces: Quitar caso de prueba` | Borra un caso propio. |
+| `Codeforces: Copiar y abrir envío` | Copia la solución y abre el submit oficial. |
+| `Codeforces: Abrir en el navegador` | Abre el enunciado en tu navegador habitual. |
+| `Codeforces: Conectar handle` | Activa el marcado de problemas resueltos. |
+| `Codeforces: Cerrar navegador interno` | Cierra el Chrome dedicado de la extensión. |
+
+También hay botones en la barra del editor cuando el archivo abierto es
+`solution.cpp`, y atajos desde el propio panel del enunciado.
+
+## Pruebas locales
+
+El runner compila una sola vez por versión del código y ejecuta cada caso con
+la entrada por `stdin`. La comparación ignora espacios y saltos de línea, igual
+que Codeforces.
+
+- Los **ejemplos** salen del enunciado y se ejecutan siempre.
+- Tus **casos propios** viven en `tests.json`:
+
+```json
+[
+  {
+    "input": "4\n1 3\n2 10\n3 1\n3 5\n",
+    "expected": "1\n2\n1\n0\n"
+  },
+  {
+    "input": "1\n5\n"
+  }
+]
+```
+
+`expected` es opcional: si no lo pones, el caso se ejecuta y solo se muestra la
+salida. Los objetos también aceptan el alias `output`, y una entrada suelta se
+puede escribir como texto.
+
+El panel **Testing** de VS Code muestra un elemento por problema y un caso por
+ejemplo o test; puede ejecutarlos con el botón de play.
+
+### Depuración
+
+`Codeforces: Depurar localmente` compila `solution.cpp` con `-O0 -g3`, un
+`main` auxiliar que redirige `stdin` desde el archivo del caso y lanza `cppdbg`.
+Los breakpoints se ponen directamente en tu código. Si no tienes la extensión
+C/C++, la propia extensión ofrece instalarla.
+
+## Diagrama y capturas
+
+La pestaña **Diagrama** abre un draw.io incrustado. El diagrama se guarda en
+`diagram.drawio` junto a `solution.cpp`; los cambios se autoguardan y puedes
+exportarlo a PNG o SVG desde el propio draw.io.
+
+Para pegar una captura:
+
+- **Windows**: copia la imagen (por ejemplo con `Win+Shift+S`) y pulsa el botón
+  de imagen en la pestaña del diagrama, o `Ctrl+Shift+V`. La extensión lee el
+  portapapeles y la inserta como una celda más.
+- **macOS / Linux**: usa **Arrange → Insert → Image** dentro de draw.io.
+
+## Envío
+
+`Codeforces: Copiar y abrir envío` (o el icono de la barra del panel) copia
+`solution.cpp` al portapapeles y abre la página de submit del problema en
+Codeforces. Pega el código, revisa el lenguaje y envía. La extensión nunca
+pulsa *Submit* por ti.
+
+## Ajustes
+
+| Ajuste | Por defecto | Descripción |
+| --- | --- | --- |
+| `codeforces.workspace.folder` | `codeforces` | Carpeta de soluciones dentro del workspace. |
+| `codeforces.cpp.compiler` | vacío | Ruta al compilador; vacío = autodetección. |
+| `codeforces.cpp.flags` | `-std=gnu++20 -O2 -Wall` | Flags del runner local. |
+| `codeforces.cpp.debugger` | vacío | Ruta a gdb; vacío = autodetección. |
+| `codeforces.cpp.timeoutMs` | `5000` | Timeout base por caso, en ms. |
+| `codeforces.browser.preference` | `auto` | `auto`, `chrome`, `edge` o ruta a un Chromium. |
+| `codeforces.problemsPageSize` | `100` | Problemas por página en el árbol. |
+| `codeforces.cache.minutes` | `360` | Minutos de caché de la lista de problemas. |
+
+## Privacidad y red
+
+- La lista de problemas y los envíos públicos se consultan en la API pública de
+  `codeforces.com`.
+- Los enunciados se leen con un Chrome dedicado que guarda su perfil dentro de
+  `globalStorage` de la extensión.
+- No se recogen credenciales. El handle es público y solo sirve para marcar
+  problemas resueltos.
+- El código que compilas y ejecutas es tuyo: el runner local usa tu compilador
+  y tu equipo. No se sube nada a ningún servidor.
+
+## Problemas frecuentes
+
+**No encuentro un compilador.**  
+Instala MSYS2 y ejecuta `pacman -S mingw-w64-ucrt-x86_64-gcc`, o define
+`codeforces.cpp.compiler` con la ruta a `g++.exe`.
+
+**El enunciado no carga.**  
+La primera visita puede necesitar unos segundos para que Cloudflare valide el
+navegador interno. Si falla, el panel ofrece *Reintentar* y *Abrir en
+Codeforces*. Los enunciados ya visitados se conservan en caché.
+
+**No puedo pegar una imagen.**  
+El pegado directo del portapapeles está disponible en Windows. En macOS y Linux
+usa **Arrange → Insert → Image** dentro de draw.io.
+
+**No arranca la depuración.**  
+Comprueba que `gdb` está instalado y que la extensión C/C++ de Microsoft está
+habilitada. En MSYS2: `pacman -S mingw-w64-ucrt-x86_64-gdb`.
+
+## Desarrollo
+
+```bash
+npm install
+npm run typecheck
+npm test          # compila a out/ y ejecuta las pruebas
+npm run build     # genera dist/extension.js
+npm run package   # crea el VSIX
+```
+
+Las pruebas no necesitan VS Code: usan módulos simulados y un fixture real del
+enunciado `1920A` en `scripts/fixtures/`.
+
+## Licencia
+
+MIT. Consulta [LICENSE](LICENSE).

@@ -1,0 +1,264 @@
+{
+  "name": "codeforces-cpp-workbench",
+  "displayName": "Codeforces C++ Workbench",
+  "description": "Resuelve, prueba y depura problemas de Codeforces desde VS Code, con runner local para C++.",
+  "version": "0.1.0",
+  "publisher": "diegodev",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SGDIEGO/codeforcesvscode.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SGDIEGO/codeforcesvscode/issues"
+  },
+  "homepage": "https://github.com/SGDIEGO/codeforcesvscode#readme",
+  "galleryBanner": {
+    "color": "#1f2430",
+    "theme": "dark"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Education",
+    "Other",
+    "Programming Languages"
+  ],
+  "keywords": [
+    "codeforces",
+    "competitive programming",
+    "algorithms",
+    "data structures",
+    "cpp"
+  ],
+  "main": "./dist/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "El runner local compila y ejecuta el codigo del workspace."
+    }
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "codeforces.openProblem",
+        "title": "Codeforces: Abrir problema"
+      },
+      {
+        "command": "codeforces.openFile",
+        "title": "Codeforces: Abrir archivo de solucion"
+      },
+      {
+        "command": "codeforces.searchProblems",
+        "title": "Codeforces: Buscar problema",
+        "icon": "$(search)"
+      },
+      {
+        "command": "codeforces.filterProblems",
+        "title": "Codeforces: Filtrar problemas",
+        "icon": "$(settings-gear)"
+      },
+      {
+        "command": "codeforces.clearProblemFilters",
+        "title": "Codeforces: Limpiar filtros",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "codeforces.refreshProblems",
+        "title": "Codeforces: Refrescar lista",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "codeforces.openStatement",
+        "title": "Codeforces: Ver enunciado",
+        "icon": "$(book)"
+      },
+      {
+        "command": "codeforces.openInBrowser",
+        "title": "Codeforces: Abrir en el navegador",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "codeforces.runLocal",
+        "title": "Codeforces: Probar localmente",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "codeforces.debugLocal",
+        "title": "Codeforces: Depurar localmente",
+        "icon": "$(debug-alt)"
+      },
+      {
+        "command": "codeforces.addTestCase",
+        "title": "Codeforces: Anadir caso de prueba",
+        "icon": "$(add)"
+      },
+      {
+        "command": "codeforces.editTestCases",
+        "title": "Codeforces: Editar casos de prueba",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "codeforces.removeTestCase",
+        "title": "Codeforces: Quitar caso de prueba",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "codeforces.copyAndOpenSubmit",
+        "title": "Codeforces: Copiar y abrir envio",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "codeforces.setHandle",
+        "title": "Codeforces: Conectar handle",
+        "icon": "$(account)"
+      },
+      {
+        "command": "codeforces.clearHandle",
+        "title": "Codeforces: Quitar handle"
+      },
+      {
+        "command": "codeforces.accountMenu",
+        "title": "Codeforces: Cuenta"
+      },
+      {
+        "command": "codeforces.closeBrowser",
+        "title": "Codeforces: Cerrar navegador interno"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "codeforcesWorkbench",
+          "title": "Codeforces",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "codeforcesWorkbench": [
+        {
+          "id": "codeforces.problems",
+          "name": "Problemas"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "codeforces.searchProblems",
+          "when": "view == codeforces.problems",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codeforces.refreshProblems",
+          "when": "view == codeforces.problems",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "codeforces.openStatement",
+          "when": "view == codeforces.problems && viewItem == codeforces.problem",
+          "group": "inline@1"
+        },
+        {
+          "command": "codeforces.filterProblems",
+          "when": "view == codeforces.problems && viewItem =~ /^codeforces\\.search/",
+          "group": "inline@1"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "codeforces.runLocal",
+          "when": "resourceLangId == cpp && resourceFilename == solution.cpp",
+          "group": "navigation@10"
+        },
+        {
+          "command": "codeforces.debugLocal",
+          "when": "resourceLangId == cpp && resourceFilename == solution.cpp",
+          "group": "navigation@11"
+        },
+        {
+          "command": "codeforces.addTestCase",
+          "when": "resourceLangId == cpp && resourceFilename == solution.cpp",
+          "group": "navigation@12"
+        },
+        {
+          "command": "codeforces.copyAndOpenSubmit",
+          "when": "resourceLangId == cpp && resourceFilename == solution.cpp",
+          "group": "navigation@13"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Codeforces C++ Workbench",
+      "properties": {
+        "codeforces.workspace.folder": {
+          "type": "string",
+          "default": "codeforces",
+          "description": "Carpeta, dentro del workspace, donde se guardan las soluciones."
+        },
+        "codeforces.cpp.compiler": {
+          "type": "string",
+          "default": "",
+          "description": "Ruta al compilador de C++. Vacio = autodeteccion (g++, MSYS2, clang++)."
+        },
+        "codeforces.cpp.flags": {
+          "type": "string",
+          "default": "-std=gnu++20 -O2 -Wall",
+          "description": "Flags de compilacion para el runner local."
+        },
+        "codeforces.cpp.debugger": {
+          "type": "string",
+          "default": "",
+          "description": "Ruta a gdb para depurar. Vacio = autodeteccion (junto al compilador, PATH o MSYS2)."
+        },
+        "codeforces.cpp.timeoutMs": {
+          "type": "number",
+          "default": 5000,
+          "description": "Tiempo maximo de ejecucion de cada prueba local, en milisegundos."
+        },
+        "codeforces.browser.preference": {
+          "type": "string",
+          "default": "auto",
+          "markdownDescription": "Navegador interno para leer los enunciados: `auto` (Chrome primero, Edge como respaldo), `chrome`, `edge` o la ruta absoluta a un ejecutable basado en Chromium."
+        },
+        "codeforces.problemsPageSize": {
+          "type": "number",
+          "default": 100,
+          "description": "Cuantos problemas se cargan por pagina en el arbol."
+        },
+        "codeforces.cache.minutes": {
+          "type": "number",
+          "default": 360,
+          "description": "Minutos que se conserva en cache la lista de problemas."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "build": "node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "npx tsc && node scripts/test-problems.cjs && node scripts/test-workspace.cjs && node scripts/test-compare.cjs && node scripts/test-tests-format.cjs && node scripts/test-statement-parse.cjs && node scripts/test-webview.cjs",
+    "package": "npx --yes @vscode/vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/vscode": "^1.85.0",
+    "@types/ws": "^8.5.12",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.6.0"
+  },
+  "dependencies": {
+    "node-html-parser": "^6.1.13",
+    "ws": "^8.18.0"
+  }
+}
