@@ -52,7 +52,7 @@ Desde el Marketplace, busca **Codeforces C++ Workbench** y pulsa *Install*.
 Para instalar un VSIX descargado:
 
 ```bash
-code --install-extension codeforces-cpp-workbench-0.1.0.vsix
+code --install-extension codeforces-cpp-workbench-0.2.0.vsix
 ```
 
 ## Primeros pasos
