@@ -12,6 +12,7 @@ import {
 } from './filters';
 
 export type ProblemNode =
+  | { kind: 'daily'; problem: ProblemSummary; solved: boolean; date: string }
   | { kind: 'search' }
   | { kind: 'loading' }
   | { kind: 'more' }
@@ -40,7 +41,9 @@ export class ProblemProvider implements vscode.TreeDataProvider<ProblemNode> {
   private error: string | undefined;
   private filters: FilterState;
   private solved: Set<string> | undefined;
+  private daily: { key: string; date: string } | undefined;
   private generation = 0;
+  private readonly readyWaiters: Array<() => void> = [];
 
   constructor(
     private readonly api: CodeforcesApi,
@@ -79,6 +82,33 @@ export class ProblemProvider implements vscode.TreeDataProvider<ProblemNode> {
     this.applyFilters();
   }
 
+  /** Fija el reto diario que se muestra destacado al principio del arbol. */
+  setDaily(daily: { key: string; date: string } | undefined): void {
+    if (this.daily?.key === daily?.key && this.daily?.date === daily?.date) {
+      return;
+    }
+    this.daily = daily;
+    this.emitter.fire(undefined);
+  }
+
+  allProblems(): ProblemSummary[] {
+    return this.all;
+  }
+
+  solvedSet(): Set<string> | undefined {
+    return this.solved;
+  }
+
+  /** Espera a que termine una carga en curso (para no elegir el reto a medias). */
+  whenReady(): Promise<void> {
+    if (!this.loading) {
+      return Promise.resolve();
+    }
+    return new Promise<void>((resolve) => {
+      this.readyWaiters.push(resolve);
+    });
+  }
+
   private applyFilters(): void {
     this.filtered = filterProblems(this.all, this.filters, this.solved);
     const pageSize = this.pageSize();
@@ -98,7 +128,20 @@ export class ProblemProvider implements vscode.TreeDataProvider<ProblemNode> {
       return [];
     }
 
-    const nodes: ProblemNode[] = [{ kind: 'search' }];
+    const nodes: ProblemNode[] = [];
+    const daily = this.daily;
+    const dailyProblem = daily
+      ? this.all.find((problem) => problemKey(problem) === daily.key)
+      : undefined;
+    if (daily && dailyProblem) {
+      nodes.push({
+        kind: 'daily',
+        problem: dailyProblem,
+        solved: this.solved?.has(daily.key) ?? false,
+        date: daily.date,
+      });
+    }
+    nodes.push({ kind: 'search' });
     for (const problem of this.filtered.slice(0, this.visible)) {
       nodes.push({
         kind: 'problem',
@@ -122,6 +165,37 @@ export class ProblemProvider implements vscode.TreeDataProvider<ProblemNode> {
 
   getTreeItem(node: ProblemNode): vscode.TreeItem {
     switch (node.kind) {
+      case 'daily': {
+        const { problem, solved, date } = node;
+        const key = problemKey(problem);
+        const item = new vscode.TreeItem(
+          `Reto diario: ${key}. ${problem.name}`,
+          vscode.TreeItemCollapsibleState.None,
+        );
+        item.iconPath = new vscode.ThemeIcon('calendar');
+        const bits: string[] = [];
+        if (problem.rating !== undefined) {
+          bits.push(String(problem.rating));
+        }
+        if (solved) {
+          bits.push('✓');
+        }
+        item.description = bits.join(' ');
+        item.contextValue = 'codeforces.daily';
+        item.tooltip = new vscode.MarkdownString(
+          `**Reto diario** · ${date}\n\n` +
+            `**${key}. ${problem.name}**\n\n` +
+            `Rating: ${problem.rating ?? 'sin rating'}\n\n` +
+            `Resuelto: ${solved ? 'si' : 'no'}\n\n` +
+            `${problem.tags.join(' · ') || 'Sin temas'}`,
+        );
+        item.command = {
+          command: 'codeforces.openProblem',
+          title: 'Abrir reto diario',
+          arguments: [key],
+        };
+        return item;
+      }
       case 'search': {
         const active = hasFilters(this.filters);
         const item = new vscode.TreeItem('Buscar problema...', vscode.TreeItemCollapsibleState.None);
@@ -251,7 +325,13 @@ export class ProblemProvider implements vscode.TreeDataProvider<ProblemNode> {
         this.loading = false;
         this.emitter.fire(undefined);
       }
+      this.notifyReady();
     }
+  }
+
+  private notifyReady(): void {
+    const waiters = this.readyWaiters.splice(0);
+    waiters.forEach((resolve) => resolve());
   }
 
   async loadMore(): Promise<void> {

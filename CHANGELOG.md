@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0
+
+- Reto diario determinista: un problema por día, con rating ajustado al usuario
+  (±200) o a un rango fijo configurable.
+- El reto se destaca al principio del árbol y se conserva aunque se reinicie
+  VS Code.
+- Se excluyen los problemas resueltos y los elegidos en los últimos 14 días.
+
 ## 0.1.0
 
 - Primera versión.

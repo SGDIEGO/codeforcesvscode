@@ -239,6 +239,32 @@ test('find devuelve el problema por clave', async () => {
   assert.equal(await provider.find('9999Z'), undefined);
 });
 
+test('el reto diario se muestra primero y se marca si esta resuelto', async () => {
+  const provider = new providerModule.ProblemProvider(
+    { problemset: async () => ({ data: { problems: PROBLEMS, fetchedAt: Date.now() } }) },
+    {},
+  );
+  await provider.ensureLoaded();
+  provider.setDaily({ key: '1920A', date: '2026-12-06' });
+
+  const first = provider.getChildren()[0];
+  assert.equal(first.kind, 'daily');
+  assert.equal(first.date, '2026-12-06');
+  assert.equal(first.problem.contestId, 1920);
+
+  const item = provider.getTreeItem(first);
+  assert.match(item.label, /^Reto diario: 1920A\./);
+  assert.equal(item.contextValue, 'codeforces.daily');
+  assert.equal(item.description, '800');
+
+  provider.setSolved(new Set(['1920A']));
+  const solvedItem = provider.getTreeItem(provider.getChildren()[0]);
+  assert.equal(solvedItem.description, '800 ✓');
+
+  provider.setDaily(undefined);
+  assert.equal(provider.getChildren()[0].kind, 'search');
+});
+
 (async () => {
   let failures = 0;
   for (const { name, fn } of tests) {

@@ -28,6 +28,19 @@ import {
   saveFilters,
 } from './problems/filters';
 import { ProblemProvider } from './problems/provider';
+import {
+  dailyBand,
+  dailyDateKey,
+  normalizeDailyConfig,
+  recentDailyKeys,
+  recordDailyPick,
+  selectDaily,
+  DAILY_HISTORY_KEY,
+  DAILY_STATE_KEY,
+  type DailyConfig,
+  type DailyHistoryEntry,
+  type DailyState,
+} from './problems/daily';
 import { CompileError } from './runner/build';
 import { CodeforcesTests } from './runner/controller';
 import { listDebugCases, prepareDebug, type DebugCaseList } from './runner/debug';
@@ -55,7 +68,9 @@ let provider!: ProblemProvider;
 let panel!: StatementPanel;
 let storedFilters: FilterState = {};
 let handle: string | undefined;
+let userRating: number | undefined;
 let currentKey: string | undefined;
+let dailyTimer: NodeJS.Timeout | undefined;
 
 function log(line: string): void {
   output.appendLine(line);
@@ -109,11 +124,18 @@ export function activate(context: vscode.ExtensionContext): void {
     problemStatus,
     tests,
     { dispose: () => panel.dispose() },
+    { dispose: () => {
+      if (dailyTimer) {
+        clearTimeout(dailyTimer);
+        dailyTimer = undefined;
+      }
+    } },
     vscode.window.registerTreeDataProvider('codeforces.problems', provider),
     vscode.commands.registerCommand('codeforces.openProblem', (arg?: unknown) => openProblem(arg)),
     vscode.commands.registerCommand('codeforces.openFile', (arg?: unknown) => openFile(arg)),
     vscode.commands.registerCommand('codeforces.searchProblems', () => searchProblems()),
     vscode.commands.registerCommand('codeforces.refreshProblems', () => refreshProblems()),
+    vscode.commands.registerCommand('codeforces.dailyChallenge', () => dailyChallenge()),
     vscode.commands.registerCommand('codeforces.loadMore', () => provider.loadMore()),
     vscode.commands.registerCommand('codeforces.filterProblems', () => filterProblems()),
     vscode.commands.registerCommand('codeforces.clearProblemFilters', () => clearProblemFilters()),
@@ -146,18 +168,22 @@ export function activate(context: vscode.ExtensionContext): void {
       if (event.affectsConfiguration('codeforces.browser.preference')) {
         void browser.close();
       }
+      if (event.affectsConfiguration('codeforces.daily')) {
+        void refreshDaily(true).catch((error) => log(`[daily] ${String(error)}`));
+      }
     }),
   );
 
-  void refreshStatus();
-  void provider
-    .ensureLoaded()
-    .then(async () => {
-      if (handle) {
-        await refreshSolved(false);
-      }
-    })
-    .catch((error) => report(error));
+  void (async () => {
+    await refreshStatus();
+    await provider.ensureLoaded();
+    await provider.whenReady();
+    if (handle) {
+      await refreshSolved(false);
+    }
+    await refreshDaily(false);
+    scheduleDailyRollover();
+  })().catch((error) => report(error));
   void updateProblemStatus();
 }
 
@@ -174,6 +200,7 @@ function report(error: unknown): void {
 
 async function refreshStatus(): Promise<void> {
   if (!handle) {
+    userRating = undefined;
     statusBar.text = '$(account) Codeforces';
     statusBar.tooltip = 'Conectar tu handle de Codeforces';
     statusBar.command = 'codeforces.setHandle';
@@ -186,6 +213,7 @@ async function refreshStatus(): Promise<void> {
 
   try {
     const info = await api.userInfo(handle);
+    userRating = info.rating;
     if (info.rating !== undefined) {
       statusBar.text = `$(account) ${info.handle} (${info.rating})`;
       statusBar.tooltip = `Codeforces: ${info.handle}${
@@ -214,6 +242,98 @@ async function refreshSolved(force: boolean): Promise<void> {
   }
 }
 
+function dailyConfig(): DailyConfig {
+  const config = vscode.workspace.getConfiguration('codeforces');
+  return normalizeDailyConfig({
+    autoRating: config.get<boolean>('daily.autoRating', true),
+    minRating: config.get<number>('daily.minRating', 800),
+    maxRating: config.get<number>('daily.maxRating', 1600),
+  });
+}
+
+/**
+ * Fija el reto de hoy. Es determinista: la misma fecha, el mismo rango y los
+ * mismos problemas producen siempre el mismo problema. El resultado se guarda
+ * para que no cambie al reiniciar VS Code y para no repetirlo en dos semanas.
+ */
+async function refreshDaily(force: boolean): Promise<void> {
+  await provider.ensureLoaded();
+  await provider.whenReady();
+
+  const date = dailyDateKey();
+  const stored = extensionContext.globalState.get<DailyState>(DAILY_STATE_KEY);
+  if (!force && stored?.date === date && stored.key) {
+    provider.setDaily({ key: stored.key, date });
+    return;
+  }
+
+  const problems = provider.allProblems();
+  if (problems.length === 0) {
+    provider.setDaily(undefined);
+    return;
+  }
+
+  const history =
+    extensionContext.globalState.get<DailyHistoryEntry[]>(DAILY_HISTORY_KEY) ?? [];
+  const picked = selectDaily(
+    problems,
+    date,
+    dailyBand(userRating, dailyConfig()),
+    provider.solvedSet(),
+    recentDailyKeys(history, date),
+  );
+  if (!picked) {
+    provider.setDaily(undefined);
+    return;
+  }
+
+  const key = problemKey(picked);
+  await extensionContext.globalState.update(DAILY_STATE_KEY, { date, key });
+  await extensionContext.globalState.update(
+    DAILY_HISTORY_KEY,
+    recordDailyPick(history, date, key),
+  );
+  provider.setDaily({ key, date });
+  log(`[daily] ${date}: ${key}. ${picked.name}`);
+}
+
+function scheduleDailyRollover(): void {
+  if (dailyTimer) {
+    clearTimeout(dailyTimer);
+  }
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5, 0);
+  const delay = Math.max(1000, next.getTime() - now.getTime());
+  dailyTimer = setTimeout(() => {
+    dailyTimer = undefined;
+    void refreshDaily(false)
+      .catch((error) => log(`[daily] ${String(error)}`))
+      .finally(() => scheduleDailyRollover());
+  }, delay);
+}
+
+async function dailyChallenge(): Promise<void> {
+  try {
+    await provider.ensureLoaded();
+    await provider.whenReady();
+
+    let stored = extensionContext.globalState.get<DailyState>(DAILY_STATE_KEY);
+    if (!stored || stored.date !== dailyDateKey()) {
+      await refreshDaily(false);
+      stored = extensionContext.globalState.get<DailyState>(DAILY_STATE_KEY);
+    }
+    if (!stored) {
+      void vscode.window.showInformationMessage(
+        'No hay problemas disponibles para el reto diario.',
+      );
+      return;
+    }
+    await openProblem(stored.key);
+  } catch (error) {
+    report(error);
+  }
+}
+
 async function setHandle(): Promise<void> {
   const raw = await vscode.window.showInputBox({
     title: 'Codeforces: conectar handle',
@@ -234,7 +354,7 @@ async function setHandle(): Promise<void> {
     handle = info.handle;
     await extensionContext.globalState.update(HANDLE_KEY, handle);
     await refreshStatus();
-    void refreshSolved(true);
+    void refreshSolved(true).then(() => refreshDaily(true)).catch((error) => report(error));
     void vscode.window.showInformationMessage(`Codeforces: conectado como ${handle}.`);
   } catch (error) {
     report(error);
@@ -244,6 +364,7 @@ async function setHandle(): Promise<void> {
 async function clearHandle(): Promise<void> {
   await extensionContext.globalState.update(HANDLE_KEY, undefined);
   handle = undefined;
+  userRating = undefined;
   provider.setSolved(undefined);
   if (storedFilters.status) {
     delete storedFilters.status;
@@ -251,6 +372,7 @@ async function clearHandle(): Promise<void> {
     provider.setFilters(storedFilters);
   }
   await refreshStatus();
+  void refreshDaily(true).catch((error) => report(error));
   void vscode.window.showInformationMessage('Handle de Codeforces desconectado.');
 }
 

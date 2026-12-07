@@ -13,6 +13,8 @@ submit para que pegues y confirmes tú.
 
 - **Lista de problemas** con búsqueda por nombre o ID, paginación y filtros por
   rating, temas y estado (resueltos / no resueltos).
+- **Reto diario**: un problema distinto cada día, elegido de forma determinista,
+  con rating ajustado al tuyo y sin repetir los últimos días.
 - **Handle opcional**: solo se usa la información pública de tus envíos para
   marcar los problemas resueltos. No hay login ni contraseñas.
 - **Enunciado en un panel** con límites de tiempo y memoria, ejemplos y
@@ -75,11 +77,28 @@ codeforces/
     diagram.png        # solo si exportas
 ```
 
+## Reto diario
+
+El icono de calendario del panel abre el **Reto diario** y lo muestra destacado
+al principio del árbol. Se elige una vez por día, de forma determinista a partir
+de la fecha: el mismo problema durante todo el día, aunque reinicies VS Code.
+
+- Si conectaste tu handle, el rating se ajusta a tu rating actual en una banda de
+  ±200 (redondeada a centenas).
+- Sin handle, se usa el rango `codeforces.daily.minRating` y
+  `codeforces.daily.maxRating`.
+- Se excluyen los problemas ya resueltos y los elegidos en los últimos 14 días.
+- Si todos los candidatos están resueltos, se permite repetir uno para que el
+  reto nunca falte.
+- El reto cambia a medianoche local y el historial se guarda en el estado global
+  de la extensión, no en la carpeta del proyecto.
+
 ## Comandos
 
 | Comando | Qué hace |
 | --- | --- |
 | `Codeforces: Buscar problema` | Selector rápido con búsqueda y filtros. |
+| `Codeforces: Reto diario` | Abre el problema del día. |
 | `Codeforces: Abrir problema` | Crea la carpeta si hace falta y abre la solución. |
 | `Codeforces: Ver enunciado` | Abre el panel del enunciado y el diagrama. |
 | `Codeforces: Probar localmente` | Compila y ejecuta ejemplos y casos propios. |
@@ -162,6 +181,9 @@ pulsa *Submit* por ti.
 | `codeforces.browser.preference` | `auto` | `auto`, `chrome`, `edge` o ruta a un Chromium. |
 | `codeforces.problemsPageSize` | `100` | Problemas por página en el árbol. |
 | `codeforces.cache.minutes` | `360` | Minutos de caché de la lista de problemas. |
+| `codeforces.daily.autoRating` | `true` | Ajusta el rating del reto diario a tu rating (±200). |
+| `codeforces.daily.minRating` | `800` | Rating mínimo del reto diario; `0` = sin límite. |
+| `codeforces.daily.maxRating` | `1600` | Rating máximo del reto diario; `0` = sin límite. |
 
 ## Privacidad y red
 

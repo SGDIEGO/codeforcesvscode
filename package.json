@@ -2,7 +2,7 @@
   "name": "codeforces-cpp-workbench",
   "displayName": "Codeforces C++ Workbench",
   "description": "Resuelve, prueba y depura problemas de Codeforces desde VS Code, con runner local para C++.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "diegodev",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -72,6 +72,11 @@
         "command": "codeforces.refreshProblems",
         "title": "Codeforces: Refrescar lista",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "codeforces.dailyChallenge",
+        "title": "Codeforces: Reto diario",
+        "icon": "$(calendar)"
       },
       {
         "command": "codeforces.openStatement",
@@ -150,6 +155,11 @@
     },
     "menus": {
       "view/title": [
+        {
+          "command": "codeforces.dailyChallenge",
+          "when": "view == codeforces.problems",
+          "group": "navigation@0"
+        },
         {
           "command": "codeforces.searchProblems",
           "when": "view == codeforces.problems",
@@ -238,6 +248,21 @@
           "type": "number",
           "default": 360,
           "description": "Minutos que se conserva en cache la lista de problemas."
+        },
+        "codeforces.daily.autoRating": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Ajusta el rating del **reto diario** a tu rating de Codeforces (banda de +-200). Si no hay handle conectado se usa `codeforces.daily.minRating` y `codeforces.daily.maxRating`."
+        },
+        "codeforces.daily.minRating": {
+          "type": "number",
+          "default": 800,
+          "description": "Rating minimo del reto diario cuando no se ajusta automaticamente. 0 = sin limite."
+        },
+        "codeforces.daily.maxRating": {
+          "type": "number",
+          "default": 1600,
+          "description": "Rating maximo del reto diario cuando no se ajusta automaticamente. 0 = sin limite."
         }
       }
     }
@@ -247,7 +272,7 @@
     "build": "node esbuild.js",
     "watch": "node esbuild.js --watch",
     "typecheck": "tsc --noEmit",
-    "test": "npx tsc && node scripts/test-problems.cjs && node scripts/test-workspace.cjs && node scripts/test-compare.cjs && node scripts/test-tests-format.cjs && node scripts/test-statement-parse.cjs && node scripts/test-webview.cjs",
+    "test": "npx tsc && node scripts/test-daily.cjs && node scripts/test-problems.cjs && node scripts/test-workspace.cjs && node scripts/test-compare.cjs && node scripts/test-tests-format.cjs && node scripts/test-statement-parse.cjs && node scripts/test-webview.cjs",
     "package": "npx --yes @vscode/vsce package"
   },
   "devDependencies": {
