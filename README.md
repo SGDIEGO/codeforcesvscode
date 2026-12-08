@@ -58,7 +58,7 @@ Desde el Marketplace, busca **Codeforces C++ Workbench** y pulsa *Install*.
 Para instalar un VSIX descargado:
 
 ```bash
-code --install-extension codeforces-cpp-workbench-0.4.0.vsix
+code --install-extension codeforces-cpp-workbench-0.4.1.vsix
 ```
 
 ## Primeros pasos
@@ -146,7 +146,8 @@ También hay botones en la barra del editor cuando el archivo abierto es
 
 El runner compila una sola vez por versión del código y ejecuta cada caso con
 la entrada por `stdin`. La comparación ignora espacios y saltos de línea, igual
-que Codeforces.
+que Codeforces. En el panel *Codeforces* se muestra la salida completa que
+imprimió el programa en cada caso correcto.
 
 - Los **ejemplos** salen del enunciado y se ejecutan siempre.
 - Tus **casos propios** viven en `tests.json`:

@@ -48,6 +48,7 @@ import { CompileError } from './runner/build';
 import { CodeforcesTests } from './runner/controller';
 import { listDebugCases, prepareDebug, type DebugCaseList } from './runner/debug';
 import { resetCompilerCache, runLocal } from './runner/local';
+import { formatCaseOutcome } from './runner/report';
 import {
   addCustomTest,
   ensureCustomTestsFile,
@@ -1032,15 +1033,8 @@ async function runLocalCommand(arg?: unknown): Promise<void> {
     ).length;
 
     for (const item of execution.cases) {
-      const status =
-        item.kind === 'custom' && item.expected === undefined
-          ? 'SIN EXPECTATIVA'
-          : item.passed
-            ? 'OK'
-            : 'FALLO';
-      output.appendLine(`${item.label}: ${status}${item.timedOut ? ' (timeout)' : ''}`);
-      if (item.detail) {
-        output.appendLine(item.detail);
+      for (const line of formatCaseOutcome(item)) {
+        output.appendLine(line);
       }
       output.appendLine('');
     }

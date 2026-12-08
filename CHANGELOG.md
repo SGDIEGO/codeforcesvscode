@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1
+
+- El panel **Codeforces** muestra la salida completa del programa en cada caso
+  correcto, sin truncar, además del veredicto.
+- Los casos sin salida esperada también muestran todo lo que imprimió el
+  programa.
+
 ## 0.4.0
 
 - El navegador interno ya no aparece en la barra de tareas ni roba el foco:
