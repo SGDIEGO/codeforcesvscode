@@ -2,6 +2,7 @@ import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import WebSocket, { type RawData } from 'ws';
+import { hideBrowserWindows } from './hide-window';
 
 interface BrowserCandidate {
   name: 'chrome' | 'edge' | 'chromium';
@@ -222,6 +223,29 @@ export interface BrowserOptions {
 }
 
 /**
+ * Flags del Chrome dedicado. La ventana se coloca fuera de pantalla y ademas
+ * se oculta en Windows; los flags de throttling evitan que Chrome frene la
+ * pagina (y el reto de Cloudflare) por estar oculta.
+ */
+export function browserArguments(profileDir: string): string[] {
+  return [
+    `--user-data-dir=${profileDir}`,
+    '--remote-debugging-port=0',
+    '--disable-blink-features=AutomationControlled',
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--disable-search-engine-choice-screen',
+    '--disable-features=Translate,MediaRouter,CalculateNativeWinOcclusion',
+    '--disable-background-timer-throttling',
+    '--disable-renderer-backgrounding',
+    '--disable-backgrounding-occluded-windows',
+    '--window-position=-32000,-32000',
+    '--window-size=1280,1000',
+    'about:blank',
+  ];
+}
+
+/**
  * Chrome dedicado, fuera de pantalla, controlado por CDP.
  *
  * Cloudflare sirve los enunciados solo a un navegador real: por eso no se usa
@@ -257,22 +281,12 @@ export class BrowserManager {
     }
 
     mkdirSync(this.profileDir, { recursive: true });
-    const args = [
-      `--user-data-dir=${this.profileDir}`,
-      '--remote-debugging-port=0',
-      '--disable-blink-features=AutomationControlled',
-      '--no-first-run',
-      '--no-default-browser-check',
-      '--disable-search-engine-choice-screen',
-      '--disable-features=Translate,MediaRouter',
-      '--window-position=-32000,-32000',
-      '--window-size=1280,1000',
-      'about:blank',
-    ];
+    const args = browserArguments(this.profileDir);
 
     try {
       this.child = spawn(browser, args, { detached: true, stdio: 'ignore', windowsHide: false });
       this.child.unref();
+      hideBrowserWindows(this.child.pid, this.options.log);
     } catch (error) {
       throw new BrowserError(
         `No se pudo abrir el navegador: ${error instanceof Error ? error.message : String(error)}`,

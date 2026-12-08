@@ -11,11 +11,13 @@ import {
 import { BrowserManager } from './browser/manager';
 import { StatementService } from './browser/statement-service';
 import { JsonStore } from './cache/store';
+import { ensureIntelliSense } from './cpp/intellisense';
 import {
   ensureSolution,
   findSingleSolution,
   problemRefFromUri,
   readSolution,
+  solutionsDir,
   type ProblemRef,
 } from './editor/workspace';
 import { parseProblemKey } from './problems/key';
@@ -53,6 +55,7 @@ import {
   removeCustomTest,
 } from './runner/tests';
 import { assertNoEmptyCase, formatCustomCase, type CustomCase } from './runner/tests-format';
+import { INSTALL_HINT, resolveCompiler } from './runner/toolchain';
 import { StatementPanel } from './webview/statement';
 
 const HANDLE_KEY = 'codeforces.handle';
@@ -73,6 +76,8 @@ let handle: string | undefined;
 let userRating: number | undefined;
 let currentKey: string | undefined;
 let dailyTimer: NodeJS.Timeout | undefined;
+let intelliSenseSignature: string | undefined;
+let intelliSensePending: Promise<void> | undefined;
 
 function log(line: string): void {
   output.appendLine(line);
@@ -150,6 +155,13 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('codeforces.openProfile', () => openProfile()),
     vscode.commands.registerCommand('codeforces.refreshProfile', () => profileView.refresh(true)),
     vscode.commands.registerCommand('codeforces.openProfileSettings', () => openProfileSettings()),
+    vscode.commands.registerCommand('codeforces.setupIntelliSense', () =>
+      vscode.window.withProgress(
+        { location: vscode.ProgressLocation.Notification, title: 'Configurando IntelliSense...' },
+        () =>
+          configureIntelliSense({ force: true, announce: true, requireExisting: false }),
+      ),
+    ),
     vscode.commands.registerCommand('codeforces.loadMore', () => provider.loadMore()),
     vscode.commands.registerCommand('codeforces.filterProblems', () => filterProblems()),
     vscode.commands.registerCommand('codeforces.clearProblemFilters', () => clearProblemFilters()),
@@ -173,11 +185,13 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration('codeforces.cpp')) {
         resetCompilerCache();
+        void configureIntelliSense({ force: true, announce: false, requireExisting: true });
       }
       if (event.affectsConfiguration('codeforces.workspace.folder')) {
         provider.reset();
         void provider.ensureLoaded();
         void updateProblemStatus();
+        void configureIntelliSense({ force: true, announce: false, requireExisting: true });
       }
       if (event.affectsConfiguration('codeforces.browser.preference')) {
         void browser.close();
@@ -199,6 +213,7 @@ export function activate(context: vscode.ExtensionContext): void {
     scheduleDailyRollover();
   })().catch((error) => report(error));
   void updateProblemStatus();
+  void configureIntelliSense({ force: true, announce: false, requireExisting: true });
 }
 
 export function deactivate(): Thenable<void> | undefined {
@@ -446,6 +461,102 @@ async function openProfileSettings(): Promise<void> {
   );
 }
 
+interface IntelliSenseRunOptions {
+  force: boolean;
+  announce: boolean;
+  requireExisting: boolean;
+}
+
+/**
+ * Genera `compile_flags.txt` en la carpeta de soluciones para que clangd use
+ * las cabeceras del compilador real (por ejemplo `bits/stdc++.h`). La firma
+ * evita repetir la deteccion en cada problema abierto.
+ */
+async function configureIntelliSense(options: IntelliSenseRunOptions): Promise<void> {
+  const config = vscode.workspace.getConfiguration('codeforces');
+  if (!config.get<boolean>('cpp.setupIntelliSense', true)) {
+    if (options.announce) {
+      void vscode.window.showInformationMessage(
+        'La configuracion automatica de IntelliSense esta desactivada.',
+      );
+    }
+    return;
+  }
+
+  const directory = solutionsDir();
+  if (!directory) {
+    if (options.announce) {
+      void vscode.window.showWarningMessage(
+        'Abre una carpeta de trabajo para configurar IntelliSense.',
+      );
+    }
+    return;
+  }
+
+  const compilerPath = config.get<string>('cpp.compiler', '');
+  const flagsRaw = config.get<string>('cpp.flags', '-std=gnu++20 -O2 -Wall');
+  const signature = `${directory.fsPath}|${compilerPath}|${flagsRaw}`;
+
+  if (!options.force && signature === intelliSenseSignature) {
+    return;
+  }
+  if (!options.force && intelliSensePending) {
+    await intelliSensePending;
+    return;
+  }
+
+  const run = (async () => {
+    if (options.requireExisting) {
+      try {
+        await vscode.workspace.fs.stat(directory);
+      } catch {
+        return;
+      }
+    }
+
+    const toolchain = await resolveCompiler(compilerPath);
+    if (!toolchain) {
+      log('[intellisense] no hay compilador de C++');
+      if (options.announce) {
+        void vscode.window.showWarningMessage(INSTALL_HINT);
+      }
+      return;
+    }
+
+    const result = await ensureIntelliSense({
+      compiler: toolchain.compiler,
+      flagsRaw,
+      directory: directory.fsPath,
+      log,
+    });
+    if (result.status !== 'skipped') {
+      intelliSenseSignature = signature;
+    }
+
+    if (!options.announce) {
+      return;
+    }
+    if (result.status === 'skipped') {
+      void vscode.window.showWarningMessage(
+        `No se pudo configurar IntelliSense: ${result.reason ?? 'motivo desconocido'}.`,
+      );
+      return;
+    }
+    const detail = result.status === 'unchanged' ? 'ya estaba configurado' : 'configurado';
+    void vscode.window.showInformationMessage(
+      `IntelliSense ${detail} en la carpeta de soluciones (compile_flags.txt).`,
+    );
+  })();
+
+  const tracked = run.finally(() => {
+    if (intelliSensePending === tracked) {
+      intelliSensePending = undefined;
+    }
+  });
+  intelliSensePending = tracked;
+  await tracked;
+}
+
 async function summaryFor(key: string): Promise<ProblemSummary> {
   const summary = await provider.find(key);
   if (!summary) {
@@ -463,6 +574,7 @@ async function refFor(key: string): Promise<ProblemRef> {
   if (!ref) {
     throw new Error('No se pudo preparar la carpeta del problema.');
   }
+  void configureIntelliSense({ force: false, announce: false, requireExisting: true });
   return ref;
 }
 

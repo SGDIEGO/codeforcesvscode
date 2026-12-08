@@ -24,6 +24,9 @@ submit para que pegues y confirmes tú.
   carga después y el panel funciona aunque el navegador interno falle.
 - **Plantilla de programa completo** (`#include <bits/stdc++.h>` y `int main()`),
   la forma habitual en Codeforces.
+- **IntelliSense listo para `bits/stdc++.h`**: genera `compile_flags.txt` en la
+  carpeta de soluciones con las rutas del compilador detectado, de modo que
+  clangd encuentra las cabeceras de la biblioteca estándar.
 - **Runner local** con g++/clang++, comparación por tokens (como el checker de
   Codeforces), timeout por caso y salida en el panel `Codeforces`.
 - **Casos propios** en `tests.json`, junto a `solution.cpp`, y ejemplos también
@@ -42,7 +45,8 @@ submit para que pegues y confirmes tú.
   - **macOS / Linux**: `g++` o `clang++` en el `PATH`.
 - **Chrome o Edge** para leer los enunciados. Codeforces protege sus páginas con
   Cloudflare y solo un navegador real recibe el HTML, así que la extensión abre
-  un Chrome dedicado fuera de pantalla. No interfiere con tu navegador normal.
+  un Chrome dedicado fuera de pantalla y lo mantiene oculto en Windows. No
+  interfiere con tu navegador normal ni aparece en la barra de tareas.
 - Para depurar: la extensión [C/C++](https://marketplace.visualstudio.com/items?itemName=ms-vscode.cpptools)
   y `gdb`.
 - Para pegar capturas en el diagrama: **Windows** (ver más abajo).
@@ -54,7 +58,7 @@ Desde el Marketplace, busca **Codeforces C++ Workbench** y pulsa *Install*.
 Para instalar un VSIX descargado:
 
 ```bash
-code --install-extension codeforces-cpp-workbench-0.3.0.vsix
+code --install-extension codeforces-cpp-workbench-0.4.0.vsix
 ```
 
 ## Primeros pasos
@@ -72,6 +76,7 @@ La estructura queda así:
 
 ```text
 codeforces/
+  compile_flags.txt     # rutas de C++ para clangd
   1920A-satisfying-constraints/
     solution.cpp
     tests.json
@@ -131,6 +136,7 @@ navegador y no guarda contraseñas ni sesiones.
 | `Codeforces: Copiar y abrir envío` | Copia la solución y abre el submit oficial. |
 | `Codeforces: Abrir en el navegador` | Abre el enunciado en tu navegador habitual. |
 | `Codeforces: Conectar handle` | Activa el marcado de problemas resueltos. |
+| `Codeforces: Configurar IntelliSense` | Genera o actualiza `compile_flags.txt` en la carpeta de soluciones. |
 | `Codeforces: Cerrar navegador interno` | Cierra el Chrome dedicado de la extensión. |
 
 También hay botones en la barra del editor cuando el archivo abierto es
@@ -198,6 +204,7 @@ pulsa *Submit* por ti.
 | `codeforces.workspace.folder` | `codeforces` | Carpeta de soluciones dentro del workspace. |
 | `codeforces.cpp.compiler` | vacío | Ruta al compilador; vacío = autodetección. |
 | `codeforces.cpp.flags` | `-std=gnu++20 -O2 -Wall` | Flags del runner local. |
+| `codeforces.cpp.setupIntelliSense` | `true` | Genera `compile_flags.txt` para clangd al abrir un problema. |
 | `codeforces.cpp.debugger` | vacío | Ruta a gdb; vacío = autodetección. |
 | `codeforces.cpp.timeoutMs` | `5000` | Timeout base por caso, en ms. |
 | `codeforces.browser.preference` | `auto` | `auto`, `chrome`, `edge` o ruta a un Chromium. |
@@ -225,6 +232,13 @@ pulsa *Submit* por ti.
 **No encuentro un compilador.**  
 Instala MSYS2 y ejecuta `pacman -S mingw-w64-ucrt-x86_64-gcc`, o define
 `codeforces.cpp.compiler` con la ruta a `g++.exe`.
+
+**clangd marca `bits/stdc++.h` como no encontrado.**  
+Abre cualquier problema y la extensión generará `compile_flags.txt` en la
+carpeta de soluciones con las rutas de tu compilador. Si cambias de compilador,
+ejecuta **Codeforces: Configurar IntelliSense**. Con la extensión C/C++ de
+Microsoft, desactiva su IntelliSense (`C_Cpp.intelliSenseEngine: "disabled"`)
+para que ambos motores no compitan.
 
 **El enunciado no carga.**  
 La primera visita puede necesitar unos segundos para que Cloudflare valide el

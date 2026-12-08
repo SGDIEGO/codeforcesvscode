@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0
+
+- El navegador interno ya no aparece en la barra de tareas ni roba el foco:
+  se mantiene oculto en Windows con `ShowWindow(SW_HIDE)`.
+- Flags anti-throttling para que Chrome no frene la página (ni el reto de
+  Cloudflare) mientras está oculto.
+- IntelliSense listo para `bits/stdc++.h`: `compile_flags.txt` se genera en la
+  carpeta de soluciones con el estándar y las rutas reales del compilador.
+- Nuevo comando **Codeforces: Configurar IntelliSense** y ajuste
+  `codeforces.cpp.setupIntelliSense` para desactivar la generación automática.
+
 ## 0.3.0
 
 - Nueva vista de perfil con icono propio en la barra de actividad.

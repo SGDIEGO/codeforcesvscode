@@ -2,7 +2,7 @@
   "name": "codeforces-cpp-workbench",
   "displayName": "Codeforces C++ Workbench",
   "description": "Resuelve, prueba y depura problemas de Codeforces desde VS Code, con runner local para C++.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "diegodev",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -92,6 +92,11 @@
         "command": "codeforces.openProfileSettings",
         "title": "Codeforces: Editar perfil en Codeforces",
         "icon": "$(gear)"
+      },
+      {
+        "command": "codeforces.setupIntelliSense",
+        "title": "Codeforces: Configurar IntelliSense",
+        "icon": "$(wrench)"
       },
       {
         "command": "codeforces.openStatement",
@@ -261,6 +266,11 @@
           "default": "-std=gnu++20 -O2 -Wall",
           "description": "Flags de compilacion para el runner local."
         },
+        "codeforces.cpp.setupIntelliSense": {
+          "type": "boolean",
+          "default": true,
+          "description": "Genera compile_flags.txt en la carpeta de soluciones para que clangd encuentre las cabeceras del compilador (por ejemplo bits/stdc++.h)."
+        },
         "codeforces.cpp.debugger": {
           "type": "string",
           "default": "",
@@ -309,7 +319,7 @@
     "build": "node esbuild.js",
     "watch": "node esbuild.js --watch",
     "typecheck": "tsc --noEmit",
-    "test": "npx tsc && node scripts/test-daily.cjs && node scripts/test-profile.cjs && node scripts/test-problems.cjs && node scripts/test-workspace.cjs && node scripts/test-compare.cjs && node scripts/test-tests-format.cjs && node scripts/test-statement-parse.cjs && node scripts/test-webview.cjs",
+    "test": "npx tsc && node scripts/test-daily.cjs && node scripts/test-profile.cjs && node scripts/test-problems.cjs && node scripts/test-workspace.cjs && node scripts/test-compare.cjs && node scripts/test-tests-format.cjs && node scripts/test-statement-parse.cjs && node scripts/test-webview.cjs && node scripts/test-browser.cjs && node scripts/test-intellisense.cjs",
     "package": "npx --yes @vscode/vsce package"
   },
   "devDependencies": {
