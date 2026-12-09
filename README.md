@@ -58,7 +58,7 @@ Desde el Marketplace, busca **Codeforces C++ Workbench** y pulsa *Install*.
 Para instalar un VSIX descargado:
 
 ```bash
-code --install-extension codeforces-cpp-workbench-0.4.1.vsix
+code --install-extension codeforces-cpp-workbench-0.5.0.vsix
 ```
 
 ## Primeros pasos
@@ -100,6 +100,22 @@ de la fecha: el mismo problema durante todo el día, aunque reinicies VS Code.
 - El reto cambia a medianoche local y el historial se guarda en el estado global
   de la extensión, no en la carpeta del proyecto.
 
+## Problema aleatorio
+
+El icono de llama abre un **reto aleatorio** que se queda fijado hasta que lo
+resuelvas, igual que el diario pero sin fecha de caducidad.
+
+- Pulsar **Problema aleatorio** otra vez abre el mismo problema mientras siga
+  pendiente; si ya lo aceptaste en Codeforces, elige uno nuevo automáticamente.
+- **Elegir otro aleatorio** fuerza un problema distinto; si el anterior seguía
+  pendiente, pide confirmación antes de descartarlo.
+- **Marcar aleatorio como resuelto** libera el reto a mano, útil si no tienes
+  handle conectado.
+- Con handle, el rating se ajusta a tu rating actual ±200; sin handle se usa
+  `codeforces.random.minRating` y `codeforces.random.maxRating`.
+- Se excluyen los problemas resueltos, el reto diario y las últimas elecciones
+  aleatorias. El estado vive en el estado global de la extensión.
+
 ## Perfil
 
 El icono de persona de la barra de actividad abre la vista **Perfil** en la
@@ -123,6 +139,9 @@ navegador y no guarda contraseñas ni sesiones.
 | --- | --- |
 | `Codeforces: Buscar problema` | Selector rápido con búsqueda y filtros. |
 | `Codeforces: Reto diario` | Abre el problema del día. |
+| `Codeforces: Problema aleatorio` | Abre el reto aleatorio pendiente o elige uno nuevo si ya lo resolviste. |
+| `Codeforces: Elegir otro aleatorio` | Fuerza un problema aleatorio distinto aunque el anterior siga pendiente. |
+| `Codeforces: Marcar aleatorio como resuelto` | Libera el reto aleatorio sin resolver (útil sin handle). |
 | `Codeforces: Ver perfil` | Muestra la vista de perfil en la barra lateral. |
 | `Codeforces: Actualizar perfil` | Recarga los datos del perfil. |
 | `Codeforces: Editar perfil en Codeforces` | Abre los ajustes del perfil en la web oficial. |
@@ -214,6 +233,9 @@ pulsa *Submit* por ti.
 | `codeforces.daily.autoRating` | `true` | Ajusta el rating del reto diario a tu rating (±200). |
 | `codeforces.daily.minRating` | `800` | Rating mínimo del reto diario; `0` = sin límite. |
 | `codeforces.daily.maxRating` | `1600` | Rating máximo del reto diario; `0` = sin límite. |
+| `codeforces.random.autoRating` | `true` | Ajusta el rating del reto aleatorio a tu rating (±200). |
+| `codeforces.random.minRating` | `800` | Rating mínimo del reto aleatorio; `0` = sin límite. |
+| `codeforces.random.maxRating` | `1600` | Rating máximo del reto aleatorio; `0` = sin límite. |
 
 ## Privacidad y red
 

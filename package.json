@@ -2,7 +2,7 @@
   "name": "codeforces-cpp-workbench",
   "displayName": "Codeforces C++ Workbench",
   "description": "Resuelve, prueba y depura problemas de Codeforces desde VS Code, con runner local para C++.",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "publisher": "diegodev",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -77,6 +77,19 @@
         "command": "codeforces.dailyChallenge",
         "title": "Codeforces: Reto diario",
         "icon": "$(calendar)"
+      },
+      {
+        "command": "codeforces.randomChallenge",
+        "title": "Codeforces: Problema aleatorio",
+        "icon": "$(flame)"
+      },
+      {
+        "command": "codeforces.randomReroll",
+        "title": "Codeforces: Elegir otro aleatorio"
+      },
+      {
+        "command": "codeforces.randomClear",
+        "title": "Codeforces: Marcar aleatorio como resuelto"
       },
       {
         "command": "codeforces.openProfile",
@@ -193,14 +206,19 @@
           "group": "navigation@0"
         },
         {
-          "command": "codeforces.searchProblems",
+          "command": "codeforces.randomChallenge",
           "when": "view == codeforces.problems",
           "group": "navigation@1"
         },
         {
-          "command": "codeforces.refreshProblems",
+          "command": "codeforces.searchProblems",
           "when": "view == codeforces.problems",
           "group": "navigation@2"
+        },
+        {
+          "command": "codeforces.refreshProblems",
+          "when": "view == codeforces.problems",
+          "group": "navigation@3"
         },
         {
           "command": "codeforces.refreshProfile",
@@ -223,6 +241,16 @@
           "command": "codeforces.filterProblems",
           "when": "view == codeforces.problems && viewItem =~ /^codeforces\\.search/",
           "group": "inline@1"
+        },
+        {
+          "command": "codeforces.randomReroll",
+          "when": "view == codeforces.problems && viewItem =~ /^codeforces\\.random/",
+          "group": "inline@1"
+        },
+        {
+          "command": "codeforces.randomClear",
+          "when": "view == codeforces.problems && viewItem =~ /^codeforces\\.random/",
+          "group": "1_modification@1"
         }
       ],
       "editor/title": [
@@ -310,6 +338,21 @@
           "type": "number",
           "default": 1600,
           "description": "Rating maximo del reto diario cuando no se ajusta automaticamente. 0 = sin limite."
+        },
+        "codeforces.random.autoRating": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Ajusta el rating del **problema aleatorio** a tu rating de Codeforces (banda de +-200). Si no hay handle conectado se usa `codeforces.random.minRating` y `codeforces.random.maxRating`."
+        },
+        "codeforces.random.minRating": {
+          "type": "number",
+          "default": 800,
+          "description": "Rating minimo del problema aleatorio cuando no se ajusta automaticamente. 0 = sin limite."
+        },
+        "codeforces.random.maxRating": {
+          "type": "number",
+          "default": 1600,
+          "description": "Rating maximo del problema aleatorio cuando no se ajusta automaticamente. 0 = sin limite."
         }
       }
     }
@@ -319,7 +362,7 @@
     "build": "node esbuild.js",
     "watch": "node esbuild.js --watch",
     "typecheck": "tsc --noEmit",
-    "test": "npx tsc && node scripts/test-daily.cjs && node scripts/test-profile.cjs && node scripts/test-problems.cjs && node scripts/test-workspace.cjs && node scripts/test-compare.cjs && node scripts/test-tests-format.cjs && node scripts/test-statement-parse.cjs && node scripts/test-webview.cjs && node scripts/test-browser.cjs && node scripts/test-intellisense.cjs && node scripts/test-report.cjs",
+    "test": "npx tsc && node scripts/test-daily.cjs && node scripts/test-profile.cjs && node scripts/test-problems.cjs && node scripts/test-workspace.cjs && node scripts/test-compare.cjs && node scripts/test-tests-format.cjs && node scripts/test-statement-parse.cjs && node scripts/test-webview.cjs && node scripts/test-browser.cjs && node scripts/test-intellisense.cjs && node scripts/test-report.cjs && node scripts/test-random.cjs",
     "package": "npx --yes @vscode/vsce package"
   },
   "devDependencies": {

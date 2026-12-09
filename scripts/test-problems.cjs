@@ -265,6 +265,35 @@ test('el reto diario se muestra primero y se marca si esta resuelto', async () =
   assert.equal(provider.getChildren()[0].kind, 'search');
 });
 
+test('el reto aleatorio se muestra junto al diario y cambia de estado', async () => {
+  const provider = new providerModule.ProblemProvider(
+    { problemset: async () => ({ data: { problems: PROBLEMS, fetchedAt: Date.now() } }) },
+    {},
+  );
+  await provider.ensureLoaded();
+  provider.setDaily({ key: '1920A', date: '2026-12-06' });
+  provider.setRandom({ key: '1920B', pickedAt: 1730000000000 });
+
+  const nodes = provider.getChildren();
+  assert.equal(nodes[0].kind, 'daily');
+  assert.equal(nodes[1].kind, 'random');
+  assert.equal(provider.dailyKey(), '1920A');
+
+  provider.setSolved(new Set(['1920B']));
+  const solvedItem = provider.getTreeItem(provider.getChildren()[1]);
+  assert.match(solvedItem.label, /^Aleatorio: 1920B\./);
+  assert.equal(solvedItem.contextValue, 'codeforces.random.solved');
+  assert.match(solvedItem.description, /✓ resuelto/);
+
+  provider.setRandom({ key: '1920C', pickedAt: 1730000001000 });
+  const pendingItem = provider.getTreeItem(provider.getChildren()[1]);
+  assert.equal(pendingItem.contextValue, 'codeforces.random.pending');
+  assert.equal(pendingItem.description, '1600 pendiente');
+
+  provider.setRandom(undefined);
+  assert.equal(provider.getChildren()[1].kind, 'search');
+});
+
 (async () => {
   let failures = 0;
   for (const { name, fn } of tests) {

@@ -44,6 +44,21 @@ import {
   type DailyHistoryEntry,
   type DailyState,
 } from './problems/daily';
+import {
+  normalizeRandomConfig,
+  pickRandom,
+  randomBand,
+  randomCandidates,
+  recentRandomKeys,
+  recordRandomPick,
+  shouldKeepPending,
+  RANDOM_HISTORY_KEY,
+  RANDOM_STATE_KEY,
+  type RandomConfig,
+  type RandomHistoryEntry,
+  type RandomRange,
+  type RandomState,
+} from './problems/random';
 import { CompileError } from './runner/build';
 import { CodeforcesTests } from './runner/controller';
 import { listDebugCases, prepareDebug, type DebugCaseList } from './runner/debug';
@@ -153,6 +168,9 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('codeforces.searchProblems', () => searchProblems()),
     vscode.commands.registerCommand('codeforces.refreshProblems', () => refreshProblems()),
     vscode.commands.registerCommand('codeforces.dailyChallenge', () => dailyChallenge()),
+    vscode.commands.registerCommand('codeforces.randomChallenge', () => randomChallenge()),
+    vscode.commands.registerCommand('codeforces.randomReroll', () => randomReroll()),
+    vscode.commands.registerCommand('codeforces.randomClear', () => randomClear()),
     vscode.commands.registerCommand('codeforces.openProfile', () => openProfile()),
     vscode.commands.registerCommand('codeforces.refreshProfile', () => profileView.refresh(true)),
     vscode.commands.registerCommand('codeforces.openProfileSettings', () => openProfileSettings()),
@@ -214,6 +232,7 @@ export function activate(context: vscode.ExtensionContext): void {
     scheduleDailyRollover();
   })().catch((error) => report(error));
   void updateProblemStatus();
+  syncRandomNode();
   void configureIntelliSense({ force: true, announce: false, requireExisting: true });
 }
 
@@ -365,8 +384,178 @@ async function dailyChallenge(): Promise<void> {
   }
 }
 
-async function setHandle(): Promise<void> {
-  const raw = await vscode.window.showInputBox({
+function randomConfig(): RandomConfig {
+  const config = vscode.workspace.getConfiguration('codeforces');
+  return normalizeRandomConfig({
+    autoRating: config.get<boolean>('random.autoRating', true),
+    minRating: config.get<number>('random.minRating', 800),
+    maxRating: config.get<number>('random.maxRating', 1600),
+  });
+}
+
+function randomState(): RandomState | undefined {
+  return extensionContext.globalState.get<RandomState>(RANDOM_STATE_KEY);
+}
+
+/** Refleja el reto pendiente guardado en el arbol al arrancar. */
+function syncRandomNode(): void {
+  provider.setRandom(randomState());
+}
+
+function describeRandomRange(range: RandomRange): string {
+  if (range.minRating === undefined && range.maxRating === undefined) {
+    return 'cualquier rating';
+  }
+  if (range.minRating === undefined) {
+    return `hasta ${range.maxRating}`;
+  }
+  if (range.maxRating === undefined) {
+    return `desde ${range.minRating}`;
+  }
+  return `${range.minRating}-${range.maxRating}`;
+}
+
+/**
+ * Antes de decidir, refresca los envios del handle para saber al momento si el
+ * reto pendiente ya fue aceptado.
+ */
+async function prepareRandom(): Promise<void> {
+  await provider.ensureLoaded();
+  await provider.whenReady();
+  if (handle) {
+    await refreshSolved(true);
+  }
+}
+
+async function chooseRandomProblem(): Promise<string | undefined> {
+  const problems = provider.allProblems();
+  if (problems.length === 0) {
+    void vscode.window.showInformationMessage(
+      'No hay problemas de Codeforces disponibles para elegir.',
+    );
+    return undefined;
+  }
+
+  const range = randomBand(userRating, randomConfig());
+  const history =
+    extensionContext.globalState.get<RandomHistoryEntry[]>(RANDOM_HISTORY_KEY) ?? [];
+  const dailyKey = provider.dailyKey();
+  const recent = recentRandomKeys(history);
+  const candidates = randomCandidates(problems, range, provider.solvedSet(), [
+    ...(dailyKey ? [dailyKey] : []),
+    ...recent,
+  ]);
+  if (candidates.length === 0) {
+    void vscode.window.showWarningMessage(
+      `No quedan problemas sin resolver entre ${describeRandomRange(
+        range,
+      )}. Ajusta codeforces.random.* o conecta tu handle.`,
+    );
+    return undefined;
+  }
+
+  const picked = pickRandom(candidates, recent);
+  if (!picked) {
+    return undefined;
+  }
+  const key = problemKey(picked);
+  const pickedAt = Date.now();
+  await extensionContext.globalState.update(RANDOM_STATE_KEY, { key, pickedAt });
+  await extensionContext.globalState.update(
+    RANDOM_HISTORY_KEY,
+    recordRandomPick(history, key, pickedAt),
+  );
+  provider.setRandom({ key, pickedAt });
+  log(`[random] ${key}. ${picked.name}`);
+  return key;
+}
+
+async function confirmReplaceRandom(key: string): Promise<boolean> {
+  const action = await vscode.window.showWarningMessage(
+    `Tienes el reto aleatorio ${key} sin resolver. Si eliges otro, lo descartas.`,
+    'Elegir otro',
+    'Cancelar',
+  );
+  return action === 'Elegir otro';
+}
+
+/**
+ * Reto aleatorio persistente: si hay uno pendiente se vuelve a abrir, y solo
+ * se elige otro cuando ya se resolvio o cuando se fuerza con `randomReroll`.
+ */
+async function randomChallenge(): Promise<void> {
+  try {
+    await prepareRandom();
+    const stored = randomState();
+
+    if (stored && (await provider.find(stored.key)) === undefined) {
+      await extensionContext.globalState.update(RANDOM_STATE_KEY, undefined);
+      provider.setRandom(undefined);
+    } else if (shouldKeepPending(stored, provider.solvedSet()) && stored) {
+      provider.setRandom(stored);
+      await openProblem(stored.key);
+      const action = await vscode.window.showInformationMessage(
+        `Reto aleatorio pendiente: ${stored.key}. Resuélvelo en Codeforces para desbloquear otro.`,
+        'Elegir otro',
+      );
+      if (action !== 'Elegir otro' || !(await confirmReplaceRandom(stored.key))) {
+        return;
+      }
+      const key = await chooseRandomProblem();
+      if (key) {
+        await openProblem(key);
+      }
+      return;
+    }
+
+    const key = await chooseRandomProblem();
+    if (key) {
+      await openProblem(key);
+    }
+  } catch (error) {
+    report(error);
+  }
+}
+
+/** Fuerza un problema nuevo aunque el anterior siga pendiente. */
+async function randomReroll(): Promise<void> {
+  try {
+    await prepareRandom();
+    const stored = randomState();
+    if (shouldKeepPending(stored, provider.solvedSet()) && stored) {
+      if (!(await confirmReplaceRandom(stored.key))) {
+        return;
+      }
+    }
+    const key = await chooseRandomProblem();
+    if (key) {
+      await openProblem(key);
+    }
+  } catch (error) {
+    report(error);
+  }
+}
+
+/** Libera el reto sin resolver, para quien no tiene handle conectado. */
+async function randomClear(): Promise<void> {
+  try {
+    const stored = randomState();
+    if (!stored) {
+      void vscode.window.showInformationMessage('No hay ningun reto aleatorio pendiente.');
+      return;
+    }
+    await extensionContext.globalState.update(RANDOM_STATE_KEY, undefined);
+    provider.setRandom(undefined);
+    log(`[random] liberado: ${stored.key}`);
+    void vscode.window.showInformationMessage(
+      `Reto aleatorio ${stored.key} marcado como resuelto.`,
+    );
+  } catch (error) {
+    report(error);
+  }
+}
+
+async function setHandle(): Promise<void> {  const raw = await vscode.window.showInputBox({
     title: 'Codeforces: conectar handle',
     prompt: 'Escribe tu handle publico de Codeforces. Solo se usa para marcar los problemas resueltos.',
     placeHolder: 'tu_handle',

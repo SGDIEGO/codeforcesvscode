@@ -13,6 +13,7 @@ import {
 
 export type ProblemNode =
   | { kind: 'daily'; problem: ProblemSummary; solved: boolean; date: string }
+  | { kind: 'random'; problem: ProblemSummary; solved: boolean; pickedAt: number }
   | { kind: 'search' }
   | { kind: 'loading' }
   | { kind: 'more' }
@@ -42,6 +43,7 @@ export class ProblemProvider implements vscode.TreeDataProvider<ProblemNode> {
   private filters: FilterState;
   private solved: Set<string> | undefined;
   private daily: { key: string; date: string } | undefined;
+  private random: { key: string; pickedAt: number } | undefined;
   private generation = 0;
   private readonly readyWaiters: Array<() => void> = [];
 
@@ -89,6 +91,19 @@ export class ProblemProvider implements vscode.TreeDataProvider<ProblemNode> {
     }
     this.daily = daily;
     this.emitter.fire(undefined);
+  }
+
+  /** Fija el reto aleatorio pendiente, tambien destacado al principio. */
+  setRandom(random: { key: string; pickedAt: number } | undefined): void {
+    if (this.random?.key === random?.key && this.random?.pickedAt === random?.pickedAt) {
+      return;
+    }
+    this.random = random;
+    this.emitter.fire(undefined);
+  }
+
+  dailyKey(): string | undefined {
+    return this.daily?.key;
   }
 
   allProblems(): ProblemSummary[] {
@@ -139,6 +154,18 @@ export class ProblemProvider implements vscode.TreeDataProvider<ProblemNode> {
         problem: dailyProblem,
         solved: this.solved?.has(daily.key) ?? false,
         date: daily.date,
+      });
+    }
+    const random = this.random;
+    const randomProblem = random
+      ? this.all.find((problem) => problemKey(problem) === random.key)
+      : undefined;
+    if (random && randomProblem) {
+      nodes.push({
+        kind: 'random',
+        problem: randomProblem,
+        solved: this.solved?.has(random.key) ?? false,
+        pickedAt: random.pickedAt,
       });
     }
     nodes.push({ kind: 'search' });
@@ -192,6 +219,35 @@ export class ProblemProvider implements vscode.TreeDataProvider<ProblemNode> {
         item.command = {
           command: 'codeforces.openProblem',
           title: 'Abrir reto diario',
+          arguments: [key],
+        };
+        return item;
+      }
+      case 'random': {
+        const { problem, solved, pickedAt } = node;
+        const key = problemKey(problem);
+        const item = new vscode.TreeItem(
+          `Aleatorio: ${key}. ${problem.name}`,
+          vscode.TreeItemCollapsibleState.None,
+        );
+        item.iconPath = new vscode.ThemeIcon(solved ? 'pass-filled' : 'flame');
+        const bits: string[] = [];
+        if (problem.rating !== undefined) {
+          bits.push(String(problem.rating));
+        }
+        bits.push(solved ? '✓ resuelto' : 'pendiente');
+        item.description = bits.join(' ');
+        item.contextValue = solved ? 'codeforces.random.solved' : 'codeforces.random.pending';
+        item.tooltip = new vscode.MarkdownString(
+          `**Reto aleatorio** · elegido el ${new Date(pickedAt).toLocaleDateString()}\n\n` +
+            `**${key}. ${problem.name}**\n\n` +
+            `Rating: ${problem.rating ?? 'sin rating'}\n\n` +
+            `Resuelto: ${solved ? 'si' : 'no'}\n\n` +
+            `${problem.tags.join(' · ') || 'Sin temas'}`,
+        );
+        item.command = {
+          command: 'codeforces.openProblem',
+          title: 'Abrir reto aleatorio',
           arguments: [key],
         };
         return item;

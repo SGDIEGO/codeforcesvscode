@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0
+
+- Nuevo **reto aleatorio** persistente: se queda fijado hasta que lo resuelvas y
+  se muestra destacado en el árbol junto al reto diario.
+- **Problema aleatorio** reabre el pendiente; solo elige otro cuando ya lo
+  aceptaste en Codeforces.
+- **Elegir otro aleatorio** fuerza un problema nuevo, con confirmación si el
+  anterior seguía pendiente.
+- **Marcar aleatorio como resuelto** libera el reto a mano sin handle.
+- Rating adaptativo a tu handle (±200) o rango fijo con
+  `codeforces.random.autoRating`, `minRating` y `maxRating`.
+- Se excluyen resueltos, el reto diario y las últimas elecciones para no repetir.
+
 ## 0.4.1
 
 - El panel **Codeforces** muestra la salida completa del programa en cada caso
